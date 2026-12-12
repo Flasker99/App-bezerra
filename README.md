@@ -2,7 +2,7 @@
 
 App simples para saber quanto custa cada bezerra: **preço de compra**, **ração** e **palha**.
 
-- Várias bezerras, cada uma com nome, data e preço de compra
+- Várias bezerras, cada uma com nome, data de nascimento (idade), data e preço de compra
 - Custo total e custo por dia de cada bezerra
 - Gastos de ração e palha por bezerra, ou divididos por todas
 - Totais: geral, do mês, compra, ração e palha

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gastos da bezerra</title>
-<meta name="claude:search" content="Aplicação para registar quanto custa cada bezerra: preço de compra mais os gastos com ração e palha. Cada bezerra tem o seu custo total, custo por dia e gráfico por mês, e um gasto pode ser dividido por todas. É um caderno de contas da quinta, ao estilo de um registo de despesas por animal.">
+<meta name="claude:search" content="Aplicação para registar quanto custa cada bezerra e a sua idade: preço de compra mais os gastos com ração e palha. Cada bezerra tem o seu custo total, custo por dia e gráfico por mês, e um gasto pode ser dividido por todas. É um caderno de contas da quinta, ao estilo de um registo de despesas por animal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -146,6 +146,8 @@ dialog::backdrop{background:rgba(20,12,4,.5)}
 <form id="bf" method="dialog">
 <h2 id="btitle">Nova bezerra</h2>
 <label>Nome ou número<input type="text" id="bnome" required maxlength="40" placeholder="ex.: Mimosa, PT 1234"></label>
+<label>Data de nascimento<input type="date" id="bnasc"></label>
+<div class="unit" id="bidade"></div>
 <div class="row">
 <label>Data da compra<input type="date" id="bdata"></label>
 <label>Preço da compra (€)<input type="number" id="bpreco" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
@@ -165,6 +167,15 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const fmtD=s=>{const [y,m,d]=s.split('-');return `${d}/${m}/${y}`};
 const days=s=>{const [y,m,d]=s.split('-').map(Number);const a=new Date(y,m-1,d),b=new Date();b.setHours(0,0,0,0);return Math.max(1,Math.round((b-a)/864e5)+1)};
+function idade(s){if(!s)return '';const [y,m,d]=s.split('-').map(Number);const n=new Date();
+  let mo=(n.getFullYear()-y)*12+(n.getMonth()+1-m),dd=n.getDate()-d;
+  if(dd<0){mo--;dd+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}
+  if(mo<0)return '';
+  const pl=(v,a,b)=>v+' '+(v===1?a:b);
+  if(mo===0)return pl(dd,'dia','dias');
+  const an=Math.floor(mo/12),me=mo%12;
+  if(!an)return pl(me,'mês','meses')+(dd?' e '+pl(dd,'dia','dias'):'');
+  return pl(an,'ano','anos')+(me?' e '+pl(me,'mês','meses'):'');}
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const mesLbl=k=>{const [y,m]=k.split('-');return MES[+m-1]+' '+y.slice(2)};
 const NOME={racao:'Ração',palha:'Palha'};
@@ -220,7 +231,7 @@ function render(){
   const mes=scope.filter(i=>i.data.startsWith(mk)).reduce((s,i)=>s+amount(i),0);
   const c=sel?cows.find(x=>x.id===sel):null;
 
-  $('info').innerHTML=c?`<h3>${esc(c.nome)}</h3><span>${c.data?'Comprada a '+fmtD(c.data)+' · '+days(c.data)+' dias':'Sem data de compra'}${c.nota?' · '+esc(c.nota):''}</span><button class="ghost" type="button" id="editCow">Editar bezerra</button>`
+  $('info').innerHTML=c?`<h3>${esc(c.nome)}</h3><span>${c.nasc?idade(c.nasc)+' de idade (nasceu a '+fmtD(c.nasc)+') · ':''}${c.data?'Comprada a '+fmtD(c.data)+' (há '+days(c.data)+' dias)':'Sem data de compra'}${c.nota?' · '+esc(c.nota):''}</span><button class="ghost" type="button" id="editCow">Editar bezerra</button>`
     :(cows.length?'':'<span>Começa por adicionar a tua bezerra em “+ Bezerra”, com o preço da compra.</span>');
 
   const k=[['main',c?'Custo total desta bezerra':'Custo total',eur(tb+tr+tp)],['','Compra',eur(tb)],['','Ração',eur(tr)],['','Palha',eur(tp)],['','Este mês',eur(mes)]];
@@ -230,7 +241,7 @@ function render(){
   $('cows').innerHTML=!sel&&cows.length?cows.map(c=>{const x=cowCost(c),t=x.t||1;
     return `<button class="cow" type="button" data-sel="${esc(c.id)}"><h3>${esc(c.nome)}</h3><b>${eur(x.t)}</b>
     <div class="split"><i class="c" style="width:${x.b/t*100}%"></i><i class="r" style="width:${x.r/t*100}%"></i><i class="p" style="width:${x.p/t*100}%"></i></div>
-    <small>Compra ${eur(x.b)} · Ração ${eur(x.r)} · Palha ${eur(x.p)}${c.data?' · '+days(c.data)+' dias':''}</small></button>`}).join(''):'';
+    <small>${c.nasc?idade(c.nasc)+' de idade · ':''}Compra ${eur(x.b)} · Ração ${eur(x.r)} · Palha ${eur(x.p)}${c.data?' · comprada há '+days(c.data)+' dias':''}</small></button>`}).join(''):'';
 
   const byM={};const add=(k,t,v)=>{(byM[k]??={compra:0,racao:0,palha:0})[t]+=v};
   for(const i of scope){const v=amount(i);if(v)add(i.data.slice(0,7),i.tipo,v)}
@@ -296,7 +307,7 @@ $('fTipo').addEventListener('change',render);$('fMes').addEventListener('change'
 
 function openCow(c){
   editCow=c?.id||null;$('btitle').textContent=c?'Editar bezerra':'Nova bezerra';
-  $('bnome').value=c?.nome||'';$('bdata').value=c?.data||today();$('bpreco').value=c?.preco??'';$('bnota').value=c?.nota||'';
+  $('bnome').value=c?.nome||'';$('bnasc').value=c?.nasc||'';updIdade();$('bdata').value=c?.data||today();$('bpreco').value=c?.preco??'';$('bnota').value=c?.nota||'';
   $('bdelrow').hidden=!c;$('bdel').dataset.ok='';$('bdel').textContent='Apagar bezerra';
   $('dlg').showModal();$('bnome').focus()}
 document.addEventListener('click',e=>{
@@ -305,11 +316,13 @@ document.addEventListener('click',e=>{
   else if(t.id==='addCow')openCow(null);
   else if(t.id==='editCow')openCow(cows.find(c=>c.id===sel));
 });
+function updIdade(){const v=$('bnasc').value;$('bidade').textContent=v?'Idade: '+(idade(v)||'data no futuro'):''}
+$('bnasc').addEventListener('input',updIdade);
 $('bcancel').addEventListener('click',()=>$('dlg').close());
 $('bf').addEventListener('submit',e=>{
   e.preventDefault();const nome=$('bnome').value.trim();if(!nome)return;
   const first=!cows.length;
-  const c={id:editCow||uid(),nome,data:$('bdata').value,preco:parseFloat($('bpreco').value)||0,nota:$('bnota').value.trim()};
+  const c={id:editCow||uid(),nome,nasc:$('bnasc').value,data:$('bdata').value,preco:parseFloat($('bpreco').value)||0,nota:$('bnota').value.trim()};
   save('b',c);
   // gastos registados antes de haver bezerras passam para a primeira
   if(first)for(const i of items.filter(i=>!i.bezerra))save('g',{...i,bezerra:c.id});
