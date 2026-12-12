@@ -80,7 +80,10 @@ li small{display:block;color:var(--mut);font-size:13px}
 .act button{min-height:36px;padding:4px 10px;font-size:14px;background:transparent;color:var(--mut);border:1px solid var(--line)}
 .empty{color:var(--mut);padding:16px 0}
 .note{font-size:13px;color:var(--mut);margin-top:10px}
-dialog{border:0;border-radius:16px;padding:20px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink)}
+fieldset.ant{border:1px solid var(--line);border-radius:10px;margin:0;padding:10px 12px 12px;display:grid;gap:8px}
+fieldset.ant legend{font-weight:600;font-size:14px;padding:0 4px}
+fieldset.ant p{margin:0;font-size:13px;color:var(--mut)}
+dialog{max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:20px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,12,4,.5)}
 </style>
 </head>
@@ -119,6 +122,7 @@ dialog::backdrop{background:rgba(20,12,4,.5)}
 <label>Nota<input type="text" id="nota" maxlength="120" placeholder="ex.: loja, marca…"></label>
 <div class="btns"><button class="pri" type="submit" id="save">Guardar</button><button class="ghost" type="button" id="cancel" hidden>Cancelar</button></div>
 </form>
+<p class="note">Para gastos antigos com data, escolhe o dia certo no campo Data. Para um total sem datas, usa "Gastos antes de usar a app" em Editar bezerra.</p>
 <p class="note" id="status">A ligar…</p>
 </section>
 </div>
@@ -152,6 +156,12 @@ dialog::backdrop{background:rgba(20,12,4,.5)}
 <label>Data da compra<input type="date" id="bdata"></label>
 <label>Preço da compra (€)<input type="number" id="bpreco" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
 </div>
+<fieldset class="ant"><legend>Gastos antes de usar a app</legend>
+<p>Se já gastaste em ração e palha antes de começares o registo, põe aqui o total. Conta no custo da bezerra.</p>
+<div class="row">
+<label>Ração (€)<input type="number" id="bantr" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+<label>Palha (€)<input type="number" id="bantp" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+</div></fieldset>
 <label>Nota<input type="text" id="bnota" maxlength="120" placeholder="ex.: raça, vendedor…"></label>
 <div class="btns"><button class="pri" type="submit">Guardar</button><button class="ghost" type="button" id="bcancel">Cancelar</button></div>
 <div class="btns" id="bdelrow" hidden><button class="ghost" type="button" id="bdel">Apagar bezerra</button></div>
@@ -200,7 +210,7 @@ const amount=i=>sel?share(i,sel):i.preco;
 function cowCost(c){
   const r=items.reduce((s,i)=>s+(i.tipo==='racao'?share(i,c.id):0),0);
   const p=items.reduce((s,i)=>s+(i.tipo==='palha'?share(i,c.id):0),0);
-  const b=c.preco||0;return {b,r,p,t:b+r+p};
+  const b=c.preco||0,ar=c.antR||0,ap=c.antP||0;return {b,r:r+ar,p:p+ap,ant:ar+ap,t:b+r+p+ar+ap};
 }
 
 function save(kind,obj,del){
@@ -224,14 +234,15 @@ function render(){
 
   const scope=items.filter(i=>amount(i)>0||(!sel&&true));
   const sum=t=>scope.reduce((s,i)=>s+(!t||i.tipo===t?amount(i):0),0);
-  const tr=sum('racao'),tp=sum('palha');
   const scopeCows=sel?cows.filter(c=>c.id===sel):cows;
+  const antR=scopeCows.reduce((s,c)=>s+(c.antR||0),0),antP=scopeCows.reduce((s,c)=>s+(c.antP||0),0);
+  const tr=sum('racao')+antR,tp=sum('palha')+antP;
   const tb=scopeCows.reduce((s,c)=>s+(c.preco||0),0);
   const mk=today().slice(0,7);
   const mes=scope.filter(i=>i.data.startsWith(mk)).reduce((s,i)=>s+amount(i),0);
   const c=sel?cows.find(x=>x.id===sel):null;
 
-  $('info').innerHTML=c?`<h3>${esc(c.nome)}</h3><span>${c.nasc?idade(c.nasc)+' de idade (nasceu a '+fmtD(c.nasc)+') · ':''}${c.data?'Comprada a '+fmtD(c.data)+' (há '+days(c.data)+' dias)':'Sem data de compra'}${c.nota?' · '+esc(c.nota):''}</span><button class="ghost" type="button" id="editCow">Editar bezerra</button>`
+  $('info').innerHTML=c?`<h3>${esc(c.nome)}</h3><span>${c.nasc?idade(c.nasc)+' de idade (nasceu a '+fmtD(c.nasc)+') · ':''}${c.data?'Comprada a '+fmtD(c.data)+' (há '+days(c.data)+' dias)':'Sem data de compra'}${c.nota?' · '+esc(c.nota):''}${antR+antP?' · gastos antes da app: '+eur(antR+antP):''}</span><button class="ghost" type="button" id="editCow">Editar bezerra</button>`
     :(cows.length?'':'<span>Começa por adicionar a tua bezerra em “+ Bezerra”, com o preço da compra.</span>');
 
   const k=[['main',c?'Custo total desta bezerra':'Custo total',eur(tb+tr+tp)],['','Compra',eur(tb)],['','Ração',eur(tr)],['','Palha',eur(tp)],['','Este mês',eur(mes)]];
@@ -241,7 +252,7 @@ function render(){
   $('cows').innerHTML=!sel&&cows.length?cows.map(c=>{const x=cowCost(c),t=x.t||1;
     return `<button class="cow" type="button" data-sel="${esc(c.id)}"><h3>${esc(c.nome)}</h3><b>${eur(x.t)}</b>
     <div class="split"><i class="c" style="width:${x.b/t*100}%"></i><i class="r" style="width:${x.r/t*100}%"></i><i class="p" style="width:${x.p/t*100}%"></i></div>
-    <small>${c.nasc?idade(c.nasc)+' de idade · ':''}Compra ${eur(x.b)} · Ração ${eur(x.r)} · Palha ${eur(x.p)}${c.data?' · comprada há '+days(c.data)+' dias':''}</small></button>`}).join(''):'';
+    <small>${c.nasc?idade(c.nasc)+' de idade · ':''}Compra ${eur(x.b)} · Ração ${eur(x.r)} · Palha ${eur(x.p)}${x.ant?' (inclui '+eur(x.ant)+' antes da app)':''}${c.data?' · comprada há '+days(c.data)+' dias':''}</small></button>`}).join(''):'';
 
   const byM={};const add=(k,t,v)=>{(byM[k]??={compra:0,racao:0,palha:0})[t]+=v};
   for(const i of scope){const v=amount(i);if(v)add(i.data.slice(0,7),i.tipo,v)}
@@ -307,7 +318,7 @@ $('fTipo').addEventListener('change',render);$('fMes').addEventListener('change'
 
 function openCow(c){
   editCow=c?.id||null;$('btitle').textContent=c?'Editar bezerra':'Nova bezerra';
-  $('bnome').value=c?.nome||'';$('bnasc').value=c?.nasc||'';updIdade();$('bdata').value=c?.data||today();$('bpreco').value=c?.preco??'';$('bnota').value=c?.nota||'';
+  $('bnome').value=c?.nome||'';$('bnasc').value=c?.nasc||'';updIdade();$('bdata').value=c?.data||today();$('bpreco').value=c?.preco??'';$('bnota').value=c?.nota||'';$('bantr').value=c?.antR||'';$('bantp').value=c?.antP||'';
   $('bdelrow').hidden=!c;$('bdel').dataset.ok='';$('bdel').textContent='Apagar bezerra';
   $('dlg').showModal();$('bnome').focus()}
 document.addEventListener('click',e=>{
@@ -322,7 +333,7 @@ $('bcancel').addEventListener('click',()=>$('dlg').close());
 $('bf').addEventListener('submit',e=>{
   e.preventDefault();const nome=$('bnome').value.trim();if(!nome)return;
   const first=!cows.length;
-  const c={id:editCow||uid(),nome,nasc:$('bnasc').value,data:$('bdata').value,preco:parseFloat($('bpreco').value)||0,nota:$('bnota').value.trim()};
+  const c={id:editCow||uid(),nome,nasc:$('bnasc').value,data:$('bdata').value,preco:parseFloat($('bpreco').value)||0,antR:parseFloat($('bantr').value)||0,antP:parseFloat($('bantp').value)||0,nota:$('bnota').value.trim()};
   save('b',c);
   // gastos registados antes de haver bezerras passam para a primeira
   if(first)for(const i of items.filter(i=>!i.bezerra))save('g',{...i,bezerra:c.id});
@@ -339,7 +350,8 @@ $('bdel').addEventListener('click',()=>{
 
 $('copy').addEventListener('click',async()=>{
   const rows=[...items].sort((a,b)=>a.data.localeCompare(b.data)).map(i=>[i.data,cowName(i.bezerra),NOME[i.tipo],i.qtd||'',i.un,i.preco.toFixed(2).replace('.',','),i.nota||''].join('\t'));
-  const bz=cows.map(c=>[c.data||'',c.nome,'Compra','','',(c.preco||0).toFixed(2).replace('.',','),c.nota||''].join('\t'));
+  const f2=n=>(n||0).toFixed(2).replace('.',',');
+  const bz=cows.flatMap(c=>[[c.data||'',c.nome,'Compra','','',f2(c.preco),c.nota||''],...(c.antR?[['',c.nome,'Ração (antes da app)','','',f2(c.antR),'']]:[]),...(c.antP?[['',c.nome,'Palha (antes da app)','','',f2(c.antP),'']]:[])].map(r=>r.join('\t')));
   try{await navigator.clipboard.writeText(['Data\tBezerra\tTipo\tQuantidade\tUnidade\tPreço (€)\tNota',...bz,...rows].join('\n'));$('copy').textContent='Copiado ✓'}
   catch{$('copy').textContent='Falhou'}setTimeout(()=>$('copy').textContent='Copiar',2000)});
 
