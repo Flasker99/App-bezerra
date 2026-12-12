@@ -7,6 +7,7 @@ App simples para saber quanto custa cada bezerra: **preço de compra**, **raçã
 - Gastos anteriores ao uso da app (ração e palha), por bezerra
 - Gastos de ração e palha por bezerra, ou divididos por todas
 - Totais: geral, do mês, compra, ração e palha
+- Médias por mês de ração, palha e total de gastos
 - Gráfico de gastos por mês
 - Filtros por tipo e mês, edição e remoção de registos
 - Botão para copiar os registos e colar numa folha de cálculo

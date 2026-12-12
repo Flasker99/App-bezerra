@@ -83,6 +83,14 @@ li small{display:block;color:var(--mut);font-size:13px}
 fieldset.ant{border:1px solid var(--line);border-radius:10px;margin:0;padding:10px 12px 12px;display:grid;gap:8px}
 fieldset.ant legend{font-weight:600;font-size:14px;padding:0 4px}
 fieldset.ant p{margin:0;font-size:13px;color:var(--mut)}
+.avg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.avg div{border-left:4px solid var(--line);padding-left:10px}
+.avg .r{background:none;border-color:var(--feed)}.avg .p{background:none;border-color:var(--hayd)}.avg .t{border-color:var(--red)}
+.avg span{display:block;color:var(--mut);font-size:14px}
+.avg b{font:800 clamp(20px,3.5vw,26px)/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.avg .t b{color:var(--red)}
+.avgnote{grid-column:1/-1;border:0!important;padding:0!important;font-size:13px;color:var(--mut)}
+@media(max-width:420px){.avg{grid-template-columns:minmax(0,1fr)}}
 dialog{max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:20px;width:min(440px,calc(100% - 32px));background:var(--card);color:var(--ink)}
 dialog::backdrop{background:rgba(20,12,4,.5)}
 </style>
@@ -128,6 +136,10 @@ dialog::backdrop{background:rgba(20,12,4,.5)}
 </div>
 
 <div class="col">
+<section>
+<h2>Média por mês</h2>
+<div class="avg" id="avg"></div>
+</section>
 <section>
 <h2>Por mês</h2>
 <div class="legend"><span><i class="c"></i>Compra</span><span><i class="r"></i>Ração</span><span><i class="p"></i>Palha</span></div>
@@ -258,6 +270,15 @@ function render(){
   for(const i of scope){const v=amount(i);if(v)add(i.data.slice(0,7),i.tipo,v)}
   for(const c of scopeCows)if(c.preco&&c.data)add(c.data.slice(0,7),'compra',c.preco);
   const months=Object.keys(byM).sort();
+  // média mensal: desde a compra (ou o primeiro gasto) até ao mês atual
+  const starts=[...scopeCows.map(c=>c.data).filter(Boolean),...scope.map(i=>i.data)].sort();
+  const st=starts[0];
+  if(st&&(tr+tp)>0){
+    const [sy,sm]=st.split('-').map(Number),n=new Date();
+    const nm=Math.max(1,(n.getFullYear()-sy)*12+(n.getMonth()+1-sm)+1);
+    $('avg').innerHTML=[['r','Ração',tr/nm],['p','Palha',tp/nm],['t','Total de gastos',(tr+tp)/nm]].map(([c,l,v])=>`<div class="${c}"><span>${l}</span><b>${eur(v)}</b></div>`).join('')
+      +`<div class="avgnote">Média de ${nm} ${nm===1?'mês':'meses'}, desde ${mesLbl(st.slice(0,7))} até hoje. Não inclui a compra da bezerra.</div>`;
+  }else $('avg').innerHTML='<p class="empty" style="grid-column:1/-1">Ainda sem gastos para calcular a média.</p>';
   const last=months.slice(-12).reverse();
   const tot=k=>byM[k].compra+byM[k].racao+byM[k].palha;
   const max=Math.max(1,...last.map(tot));
