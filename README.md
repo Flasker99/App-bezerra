@@ -1,9 +1,11 @@
 # Gastos da bezerra
 
-App simples para registar o que se gasta com a bezerra em **ração** e **palha**.
+App simples para saber quanto custa cada bezerra: **preço de compra**, **ração** e **palha**.
 
-- Registo com data, tipo, quantidade, unidade, preço e nota
-- Totais: geral, do mês, por tipo e média mensal
+- Várias bezerras, cada uma com nome, data e preço de compra
+- Custo total e custo por dia de cada bezerra
+- Gastos de ração e palha por bezerra, ou divididos por todas
+- Totais: geral, do mês, compra, ração e palha
 - Gráfico de gastos por mês
 - Filtros por tipo e mês, edição e remoção de registos
 - Botão para copiar os registos e colar numa folha de cálculo
